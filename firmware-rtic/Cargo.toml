@@ -1,5 +1,5 @@
 [package]
-name = "polystar-control"
+name = "polystar-firmware-rtic"
 version = "0.1.0"
 edition = "2024"
 
@@ -45,6 +45,11 @@ stm32h7xx-hal = {
         "can"
     ]
 }
+
+polystar-control = {
+    path = "../control"
+}
+
 input = {
     path = "../input"
 }
@@ -54,7 +59,7 @@ math = {
 }
 
 polystar-drivers = {
-    path = "../polystar-drivers"
+    path = "../drivers"
 }
 
 time = {
@@ -62,7 +67,7 @@ time = {
 }
 
 [[bin]]
-name = "polystar-control"
+name = "polystar_firmware_rtic"
 path = "src/main.rs"
 test = false
 doctest = false

@@ -447,21 +447,9 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 name = "polystar-control"
 version = "0.1.0"
 dependencies = [
- "cortex-m",
- "cortex-m-rt",
- "defmt",
- "defmt-rtt",
- "embedded-hal 0.2.7",
- "fdcan",
  "input",
- "libm",
  "math",
- "panic-probe",
  "polystar-drivers",
- "rtic",
- "rtic-monotonics",
- "rtic-sync",
- "stm32h7xx-hal",
  "time",
 ]
 
@@ -472,6 +460,29 @@ dependencies = [
  "defmt",
  "input",
  "math",
+ "time",
+]
+
+[[package]]
+name = "polystar-firmware-rtic"
+version = "0.1.0"
+dependencies = [
+ "cortex-m",
+ "cortex-m-rt",
+ "defmt",
+ "defmt-rtt",
+ "embedded-hal 0.2.7",
+ "fdcan",
+ "input",
+ "libm",
+ "math",
+ "panic-probe",
+ "polystar-control",
+ "polystar-drivers",
+ "rtic",
+ "rtic-monotonics",
+ "rtic-sync",
+ "stm32h7xx-hal",
  "time",
 ]
 

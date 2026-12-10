@@ -1,0 +1,28 @@
+[package]
+name = "polystar-control"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "polystar_control"
+path = "src/lib.rs"
+test = false
+doctest = false
+bench = false
+
+[dependencies]
+input = {
+    path = "../input"
+}
+
+math = {
+    path = "../math"
+}
+
+polystar-drivers = {
+    path = "../drivers"
+}
+
+time = {
+    path = "../time"
+}

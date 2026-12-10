@@ -1,9 +1,10 @@
 [workspace]
 members = [
+    "control",
+    "drivers",
+    "firmware-rtic",
     "input",
     "math",
-    "polystar-control",
-    "polystar-drivers",
     "time",
 ]
 resolver = "3"
