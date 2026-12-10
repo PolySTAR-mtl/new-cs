@@ -27,7 +27,7 @@ mod app {
         pac,
         serial::Rx
     };
-    use polystar_drivers::remote::Remote;
+    use polystar_control::controllers::RemoteController;
     use input::input_map::InputMap;
     use rtic_sync::{channel::*, make_channel};
 
@@ -37,8 +37,8 @@ mod app {
     struct Shared {
         // Shared state between tasks (if needed)
         // Add action states to decouple the input task from the main control loop
-        remote: Remote, // Remote driver
-        input_map: InputMap
+        remote_controller: RemoteController,
+        input_map: InputMap,
     }
 
     #[local]
@@ -61,8 +61,8 @@ mod app {
 
         (
             Shared {
-                remote: context.hardware.remote,
-                input_map: context.input_map
+                remote_controller: context.remote_controller,
+                input_map: context.input_map,
             }, 
             Local {
                 uart5_rx: context.hardware.uart5_rx,
@@ -92,7 +92,7 @@ mod app {
     #[task(
         priority = 2,
         shared = [
-            remote,
+            remote_controller,
             input_map,
         ],
         local = [
@@ -106,7 +106,7 @@ mod app {
     #[task(
         priority = 1,
         shared = [
-            remote
+            remote_controller
         ],
     )]
     async fn input_watchdog(mut cx: input_watchdog::Context) -> ! {
@@ -116,7 +116,6 @@ mod app {
     #[task(
         priority = 1,
         shared = [
-            remote,
             input_map
         ],
     )]

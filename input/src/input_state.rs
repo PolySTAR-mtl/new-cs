@@ -16,7 +16,7 @@ pub struct InputState {
 }
 
 impl InputState {
-    pub fn new(value: InputValue) -> Self {
+    pub const fn new(value: InputValue) -> Self {
         Self {
             value,
             is_just_pressed: false,
@@ -44,7 +44,7 @@ impl InputState {
         }
     }
 
-    pub fn is_pressed(&self) -> bool {
+    pub const fn is_pressed(&self) -> bool {
         match self.value {
             InputValue::Boolean(b) => b,
             InputValue::Axis(a) => a.is_active(),
@@ -53,19 +53,19 @@ impl InputState {
         }
     }
 
-    pub fn is_released(&self) -> bool {
+    pub const fn is_released(&self) -> bool {
         !self.is_pressed()
     }
 
-    pub fn is_just_pressed(&self) -> bool {
+    pub const fn is_just_pressed(&self) -> bool {
         self.is_just_pressed
     }
 
-    pub fn is_just_released(&self) -> bool {
+    pub const fn is_just_released(&self) -> bool {
         self.is_just_released
     }
 
-    pub fn is_held(&self) -> bool {
+    pub const fn is_held(&self) -> bool {
         self.is_pressed() && !self.is_just_pressed
     }
 
@@ -73,7 +73,7 @@ impl InputState {
         now.checked_duration_since(self.pressed_at?)
     }
 
-    pub fn value(&self) -> InputValue {
+    pub const fn value(&self) -> InputValue {
         self.value
     }
 }

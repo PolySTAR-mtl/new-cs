@@ -28,7 +28,7 @@ impl AxisValue {
         self.value
     }
 
-    pub fn is_active(self) -> bool {
+    pub const fn is_active(self) -> bool {
         // Consider moving to trigger.
         self.value.abs() > Self::TRESHOLD.value.abs()
     }

@@ -7,6 +7,7 @@ use stm32h7xx_hal::{
     },
 };
 
+use polystar_control::controllers::RemoteController;
 use polystar_drivers::remote::Remote;
 use input::input_map::InputMap;
 
@@ -22,12 +23,12 @@ use super::app::{
 
 pub struct Hardware {
     pub system_clock_hz: u32,
-    pub remote: Remote,
     pub uart5_rx: Rx<pac::UART5>,
 }
 
 pub struct Context {
     pub hardware: Hardware,
+    pub remote_controller: RemoteController,
     pub input_map: InputMap,
 }
 
@@ -86,7 +87,6 @@ fn configure_hardware(device: pac::Peripherals) -> Hardware {
 
     Hardware {
         system_clock_hz: SYSTEM_CLOCK_HZ,
-        remote: Remote::new(),
         uart5_rx
     }
 }
@@ -103,8 +103,14 @@ pub fn task_init(cx: init::Context) -> Context{
     handle_remote::spawn()
         .expect("Failed to spawn handle remote.");
 
+
+    let remote_controller = RemoteController::new(
+        Remote::new(),
+    );
+
     Context {
         hardware,
-        input_map: InputMap::new(BINDINGS)
+        remote_controller,
+        input_map: InputMap::new(BINDINGS),
     }
 }

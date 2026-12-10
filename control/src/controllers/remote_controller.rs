@@ -1,6 +1,10 @@
 use polystar_drivers::remote::Remote;
-use input::input_map::InputMap;
 use time::Instant;
+
+use input::{
+	input_state::InputState,
+	input::Input,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RemoteStatus {
@@ -17,14 +21,12 @@ pub enum RemoteEvent {
 
 pub struct RemoteController {
 	remote: Remote,
-        input_map: InputMap
 }
 
 impl RemoteController {
-    pub fn new(remote: Remote, input_map: InputMap) -> Self {
+    pub fn new(remote: Remote) -> Self {
 	Self {
 	    remote,
-	    input_map
 	}
     }
 
@@ -39,10 +41,6 @@ impl RemoteController {
 	}
 
 	self.remote.update_inputs(now);
-	self.input_map.update(
-		self.remote.get_inputs(),
-		now,
-	);
 
         RemoteEvent::FrameProcessed
     }
@@ -55,5 +53,9 @@ impl RemoteController {
 	} else {
 		RemoteStatus::Disconnected
 	}
+    }
+
+    pub fn get_inputs(&self) -> &[InputState; Input::COUNT] {
+	self.remote.get_inputs()
     }
 }
