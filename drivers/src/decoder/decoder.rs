@@ -1,6 +1,6 @@
 use crate::protocol::{
-        Encoding, Endianness, Protocol,
-    };
+    Encoding, Endianness, Protocol,
+};
 
 use super::{
     DecodeError,
