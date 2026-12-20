@@ -1,5 +1,8 @@
 mod decoder;
 
+mod encoder;
+pub use encoder::*;
+
 pub mod mouse;
 
 mod protocol;

@@ -14,8 +14,7 @@ pub struct Encoder<const N: usize> {
 }
 
 impl<const N: usize> Encoder<N> {
-
-    pub fn new(protocol: &'static Protocol<N>) -> Self {
+    pub const fn new(protocol: &'static Protocol<N>) -> Self {
         Self {
             protocol
         }
