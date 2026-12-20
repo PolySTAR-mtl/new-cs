@@ -8,9 +8,23 @@ use crate::{
     units::Bytes,
 };
 
-const CENTER: i16 = 1024;
+pub enum ProtocolFieldIndex {
+    RightJoyStickX = 0,
+    RightJoyStickY,
+    LeftJoyStickX,
+    LeftJoyStickY,
+    RightSwitch,
+    LeftSwitch,
+    MouseX,
+    MouseY,
+    MouseZ,
+    MouseLeftButton,
+    MouseRightButton,
+    Keyboard,
+    Wheel,
+}
 
-const FRAME_SIZE: usize = 18; // bytes
+const CENTER: i16 = 1024;
 
 pub const PROTOCOL_FIELDS_COUNT: usize = 13;
 const PROTOCOL_FIELDS: [Field; PROTOCOL_FIELDS_COUNT] = [
@@ -107,24 +121,10 @@ const PROTOCOL_FIELDS: [Field; PROTOCOL_FIELDS_COUNT] = [
     ),
 ];
 
-pub enum ProtocolFieldIndex {
-    RightJoyStickX = 0,
-    RightJoyStickY,
-    LeftJoyStickX,
-    LeftJoyStickY,
-    RightSwitch,
-    LeftSwitch,
-    MouseX,
-    MouseY,
-    MouseZ,
-    MouseLeftButton,
-    MouseRightButton,
-    Keyboard,
-    Wheel,
-}
+const FRAME_SIZE: Bytes = Bytes::new(18);
 
 pub const DR16_PROTOCOL: Protocol<PROTOCOL_FIELDS_COUNT> =
-    match Protocol::new(&PROTOCOL_FIELDS, Bytes::new(FRAME_SIZE)) {
+    match Protocol::new(&PROTOCOL_FIELDS, FRAME_SIZE) {
         Ok(protocol) => protocol,
         Err(_) => panic!("Invalid DR16 protocol."),
     };

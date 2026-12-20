@@ -1,3 +1,4 @@
+// Consider replacing this with nalgebra later.
 use core::{
     ops::{
         Add,
