@@ -1,5 +1,6 @@
 use core::ops::{
     Add,
+    AddAssign,
     Sub,
 };
 
@@ -39,6 +40,12 @@ impl Add for AxisValue {
 
     fn add(self, other: Self) -> Self {
         Self::new(self.value + other.value)
+    }
+}
+
+impl AddAssign for AxisValue {
+    fn add_assign(&mut self, other: Self) {
+        *self = *self + other;
     }
 }
 

@@ -11,8 +11,10 @@ doctest = false
 bench = false
 
 [dependencies]
-math = {
-    path = "../math"
+nalgebra = {
+    version = "0.35.0",
+    default-features = false,
+    features = ["libm"]
 }
 
 time = {

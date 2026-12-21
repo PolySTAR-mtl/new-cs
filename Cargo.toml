@@ -4,7 +4,6 @@ members = [
     "drivers",
     "firmware-rtic",
     "input",
-    "math",
     "time",
 ]
 resolver = "3"

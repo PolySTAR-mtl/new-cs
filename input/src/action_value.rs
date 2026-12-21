@@ -1,4 +1,4 @@
-use math::vector2::Vector2;
+use nalgebra::Vector2;
 use super::axis_value::AxisValue;
 
 
@@ -18,7 +18,7 @@ impl ActionValue {
                 => value.is_active(),
 
             Self::DualAxis(vector)
-                => vector.x().is_active() || vector.y().is_active(),
+                => vector.x.is_active() || vector.y.is_active(),
         }
     }
 
@@ -29,10 +29,12 @@ impl ActionValue {
             },
 
             Self::DualAxis(value) => {
-                let vector2 = Vector2::new(value.x().value(), value.y().value());
-                if vector2.magnitude() > 1.0 {
+                let vector2 = Vector2::new(value.x.value(), value.y.value());
+                let magnitude = vector2.magnitude();
+                
+                if magnitude > 1.0 {
                     let normalized = vector2.normalize();
-                    *value = Vector2::new(AxisValue::new(*normalized.x()), AxisValue::new(*normalized.y()))
+                    *value = Vector2::new(AxisValue::new(normalized.x), AxisValue::new(normalized.y))
                 }
             },
             _ => {},

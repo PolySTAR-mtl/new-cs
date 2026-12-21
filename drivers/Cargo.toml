@@ -11,8 +11,14 @@ doctest = false
 bench = false
 
 [dependencies]
-math = {
-    path = "../math"
+defmt = "1.2.0"
+
+embedded-hal = "1.0.0"
+
+nalgebra = {
+    version = "0.35.0",
+    default-features = false,
+    features = ["libm"]
 }
 
 input = {
@@ -22,5 +28,3 @@ input = {
 time = {
     path = "../time"
 }
-
-defmt = "1.2.0"

@@ -1,4 +1,4 @@
-use math::vector2::Vector2;
+use nalgebra::Vector2;
 
 use super::{
     axis_value::AxisValue,

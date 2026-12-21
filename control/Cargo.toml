@@ -15,10 +15,6 @@ input = {
     path = "../input"
 }
 
-math = {
-    path = "../math"
-}
-
 polystar-drivers = {
     path = "../drivers"
 }

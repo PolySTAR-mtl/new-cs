@@ -1,5 +1,4 @@
-use math::vector2::Vector2;
-
+use nalgebra::Vector2;
 use input::{
     axis_value::AxisValue,
     input::{

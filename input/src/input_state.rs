@@ -44,16 +44,16 @@ impl InputState {
         }
     }
 
-    pub const fn is_pressed(&self) -> bool {
+    pub fn is_pressed(&self) -> bool {
         match self.value {
             InputValue::Boolean(b) => b,
             InputValue::Axis(a) => a.is_active(),
-            InputValue::DualAxis(v) => v.x().is_active() || v.y().is_active(),
+            InputValue::DualAxis(v) => v.x.is_active() || v.y.is_active(),
             InputValue::Position(_) => false,
         }
     }
 
-    pub const fn is_released(&self) -> bool {
+    pub fn is_released(&self) -> bool {
         !self.is_pressed()
     }
 
@@ -65,7 +65,7 @@ impl InputState {
         self.is_just_released
     }
 
-    pub const fn is_held(&self) -> bool {
+    pub fn is_held(&self) -> bool {
         self.is_pressed() && !self.is_just_pressed
     }
 
