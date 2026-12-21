@@ -19,7 +19,7 @@ use embassy_stm32::{
         PllDiv,
         Sysclk,
     },
-    Config,
+    Config as EmbassyConfig,
     time::Hertz,
 };
 
@@ -61,8 +61,8 @@ const PLL_N: u32 = 256;   // VCO = 256 MHz
 const PLL_P: u32 = 4;     // SYSCLK = 64 MHz (must be even)
 pub const SYSTEM_CLOCK_HZ: u32 = HSE_HZ / PLL_M * PLL_N / PLL_P;
 
-fn configure_clocks() -> Config {
-    let mut config = Config::default();
+fn configure_clocks() -> EmbassyConfig {
+    let mut config = EmbassyConfig::default();
 
     config.rcc.hse = Some(Hse {
         freq: Hertz(HSE_HZ),
