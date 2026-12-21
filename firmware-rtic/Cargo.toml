@@ -4,26 +4,24 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-cortex-m = "0.7.9"
+cortex-m = {
+    version = "0.7.9",
+    features = [
+        "critical-section-single-core"
+    ]
+}
 cortex-m-rt = "0.7.7"
 defmt = "1.2.0"
 defmt-rtt = "1.3.1"
+embedded-hal = "1.0.0"
 
-embedded-hal = {
-    version = "0.2.6",
-    features = [
-        "unproven"
-    ]
-}
-
-fdcan = "0.2.1"
-libm = "0.2.16"
 panic-probe = {
     version = "1.0.0",
     features = [
         "print-defmt"
     ]
-}    
+}
+
 rtic = { 
     version = "2.3.1",
     features = [
@@ -36,13 +34,16 @@ rtic-monotonics = {
         "cortex-m-systick"
     ]
 }
+
 rtic-sync = "1.6.1"
-stm32h7xx-hal = { 
-    version = "0.16.0", 
+
+embassy-stm32 = {
+    version = "0.6.0",
     features = [
-        "stm32h735",
-        "rt",
-        "can"
+        "stm32h723vg",
+        "defmt",
+        "memory-x",
+        "unstable-pac",
     ]
 }
 

@@ -1,10 +1,26 @@
-use stm32h7xx_hal::{
-    pac,
-    prelude::*,
-    serial::{
-        Rx,
-        config::Config,
+use embassy_stm32::{
+    bind_interrupts,
+    dma,
+    peripherals,
+    usart::{
+        self,
+        UartRx,
+        Config as UartConfig,
+        Parity,
     },
+    mode::Async,
+    rcc::{
+        Hse,
+        HseMode,
+        Pll,
+        PllSource,
+        PllPreDiv,
+        PllMul,
+        PllDiv,
+        Sysclk,
+    },
+    Config,
+    time::Hertz,
 };
 
 use polystar_control::controllers::RemoteController;
@@ -21,9 +37,16 @@ use super::app::{
     init,
 };
 
+// Embassy owns the UART and DMA interrupt handlers.
+// RTIC must not also bind these interrupt vectors.
+bind_interrupts!(struct Irqs {
+    UART5 => usart::InterruptHandler<peripherals::UART5>;
+    DMA1_STREAM0 => dma::InterruptHandler<peripherals::DMA1_CH0>;
+});
+
 pub struct Hardware {
     pub system_clock_hz: u32,
-    pub uart5_rx: Rx<pac::UART5>,
+    pub uart5_rx: UartRx<'static, Async>,
 }
 
 pub struct Context {
@@ -32,58 +55,61 @@ pub struct Context {
     pub input_map: InputMap,
 }
 
-fn configure_hardware(device: pac::Peripherals) -> Hardware {
+const HSE_HZ: u32 = 25_000_000;
+const PLL_M: u32 = 25;    // PLL input = 1 MHz
+const PLL_N: u32 = 256;   // VCO = 256 MHz
+const PLL_P: u32 = 4;     // SYSCLK = 64 MHz (must be even)
+pub const SYSTEM_CLOCK_HZ: u32 = HSE_HZ / PLL_M * PLL_N / PLL_P;
+
+fn configure_clocks() -> Config {
+    let mut config = Config::default();
+
+    config.rcc.hse = Some(Hse {
+        freq: Hertz(HSE_HZ),
+        mode: HseMode::Oscillator,
+    });
+
+    config.rcc.pll1 = Some(Pll {
+        source: PllSource::HSE,
+        prediv: PllPreDiv::DIV25,
+        mul: PllMul::MUL256,
+        divp: Some(PllDiv::DIV4),
+        divq: None,
+        divr: None,
+    });
+
+    config.rcc.sys = Sysclk::PLL1_P;
+
+    config
+}
+
+fn configure_uart5(device: embassy_stm32::Peripherals) -> UartRx<'static, Async> {
+    // Configure UART5 RX.
+    let mut uart_config = UartConfig::default();
+
+    uart_config.baudrate = 100_000;
+    uart_config.parity = Parity::ParityEven;
+
+    let uart5_rx = UartRx::new(
+        device.UART5,
+        device.PD2,
+        device.DMA1_CH0,
+        Irqs,
+        uart_config,
+    )
+    .expect("Failed to initialize UART5");
+
+    defmt::println!("UART5 configured");
+
+    uart5_rx
+}
+
+fn configure_hardware(device: embassy_stm32::Peripherals) -> Hardware {
+    // Configure UART5 RX.
+    let uart5_rx = configure_uart5(device);
+
     defmt::println!("Initializing STM32H723...");
-
-    // Configure power.
-    let power = device.PWR.constrain();
-    defmt::println!("Before power freeze");
-    let power_config = power.freeze();
-
-    defmt::println!("Power configuration complete");
-
-    // Configure clocks.
-    let reset_and_clock_control = device.RCC.constrain();
-
-    let high_speed_external_oscillator_frequency = 25.MHz();
-    let system_clock_frequency = 64.MHz();
-    let ccdr = reset_and_clock_control
-        .use_hse(high_speed_external_oscillator_frequency)
-        .sys_ck(system_clock_frequency)
-        .freeze(power_config, &device.SYSCFG);
-
-    defmt::println!("Clock configuration complete");
-
-    // let tx_pin = gpiod.pd5.into_alternate::<14>();
-    let gpiob = device.GPIOB.split(ccdr.peripheral.GPIOB);
-
-    // Configure GPIO.
-    let gpiod = device.GPIOD.split(ccdr.peripheral.GPIOD);
-
-    // On SPI2_SCK pin (unused but required for a valid uart5 config)
-    let tx_pin = gpiob.pb13.into_alternate(); 
-
-    let rx_pin = gpiod.pd2.into_alternate();
-
-    // Configure UART5.
-    let config = Config::new(100_000.bps())
-        .parity_even();
-
-    let uart5 = device.UART5
-        .serial(
-            (tx_pin, rx_pin),
-            config,
-            ccdr.peripheral.UART5,
-            &ccdr.clocks,
-        )
-        .unwrap();
-
-    let (_uart5_tx, mut uart5_rx) = uart5.split();
-
-    // Enable receive interrupt.
-    uart5_rx.listen();
-
-    const SYSTEM_CLOCK_HZ: u32 = 64_000_000;
+    defmt::println!("System clock: {} Hz", SYSTEM_CLOCK_HZ);
 
     Hardware {
         system_clock_hz: SYSTEM_CLOCK_HZ,
@@ -92,7 +118,13 @@ fn configure_hardware(device: pac::Peripherals) -> Hardware {
 }
 
 pub fn task_init(cx: init::Context) -> Context{
-    let hardware = configure_hardware(cx.device);
+
+    // Configure HSE and PLL before initializing peripherals.
+    let clock_config = configure_clocks();
+
+    let device = embassy_stm32::init(clock_config);
+
+    let hardware = configure_hardware(device);
 
     super::Mono::start(cx.core.SYST, hardware.system_clock_hz);
 

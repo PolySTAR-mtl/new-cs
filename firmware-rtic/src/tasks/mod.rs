@@ -15,22 +15,22 @@ defmt::timestamp!("{=u32}", {
 });
 
 #[app(
-    device = stm32h7xx_hal::pac,
-    peripherals = true,
+    device = embassy_stm32::pac,
+    peripherals = false,
     dispatchers = [
         ETH,
         ETH_WKUP
     ]
 )]
 mod app {
-    use stm32h7xx_hal::{
-        pac,
-        serial::Rx
+    use embassy_stm32::{
+        mode::Async,
+        usart::UartRx,
     };
     use polystar_control::controllers::RemoteController;
     use input::input_map::InputMap;
     use rtic_sync::{channel::*, make_channel};
-
+    
     const UART5_CHANNEL_CAPACITY: usize = 128;
 
     #[shared]
@@ -48,7 +48,7 @@ mod app {
         // Example: timer: Timer<pac::TIM2>,
         // Add subsystems states (data, speed, position, etc.)
         // Add powermanagement states (battery, power supply, etc.)
-        uart5_rx: Rx<pac::UART5>, // Remote uart rx buffer,
+        uart5_rx: UartRx<'static, Async>, // Remote uart rx buffer,
         uart5_sender: Sender<'static, u8, UART5_CHANNEL_CAPACITY>,
         uart5_receiver: Receiver<'static, u8, UART5_CHANNEL_CAPACITY>
     }
@@ -78,15 +78,16 @@ mod app {
     }
 
     #[task(
-        binds = UART5,
         priority = 2,
         local = [
             uart5_rx,
-            uart5_sender
+            uart5_sender,
         ]
     )]
-    fn interrupt_uart5(mut cx: interrupt_uart5::Context) -> () {
-        super::input::task_uart5_interrupt(&mut cx);
+    async fn receive_uart5(
+        mut cx: receive_uart5::Context
+    ) {
+        super::input::task_uart5_receive(&mut cx).await;
     }
 
     #[task(

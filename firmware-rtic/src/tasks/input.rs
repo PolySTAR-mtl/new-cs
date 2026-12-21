@@ -1,7 +1,5 @@
-use embedded_hal::serial::Read;
 use rtic::Mutex;
 use rtic_monotonics::Monotonic;
-use stm32h7xx_hal::nb::Error;
 use rtic_monotonics::fugit::ExtU32;
 use polystar_control::controllers::RemoteEvent;
 
@@ -15,26 +13,25 @@ use super::{
     app::{
         input_watchdog,
         handle_remote,
-        interrupt_uart5
+        receive_uart5,
     },
     Mono,
 };
 
-pub fn task_uart5_interrupt(cx: &mut interrupt_uart5::Context) -> () {
+pub async fn task_uart5_receive(cx: &mut receive_uart5::Context<'_>) -> ! {
+    let mut buffer = [0u8; 1];
+
     loop {
-        let result = cx.local.uart5_rx.read();
+        let result = cx.local.uart5_rx.read(&mut buffer).await;
         match result {
-            Ok(byte) => {
-                if let Err(_error) = cx.local.uart5_sender.try_send(byte) {
+            Ok(()) => {
+                if let Err(_) = cx.local.uart5_sender.try_send(buffer[0]) {
                     defmt::warn!("UART RX channel full");
                 }
             },
-
-            Err(Error::WouldBlock) => break,
             
-            Err(Error::Other(_error)) => {
+            Err(_) => {
                 defmt::warn!("UART receive error");
-                break;
             },
         }
     }
