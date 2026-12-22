@@ -67,7 +67,7 @@ pub async fn task_handle_remote(cx: &mut handle_remote::Context<'_>) -> ! {
                     }
                 });
 
-                if is_frame_ready {
+                if !is_frame_ready {
                     continue;
                 }
 
