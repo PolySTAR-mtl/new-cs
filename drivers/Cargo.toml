@@ -28,3 +28,12 @@ input = {
 time = {
     path = "../time"
 }
+embedded-hal-async = "1.0.0"
+uom = {
+    version = "0.38.0",
+    default-features = false,
+    features = [
+        "f32",
+        "si",
+    ],
+}
