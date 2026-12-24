@@ -41,7 +41,7 @@ pub enum Key {
     X,
     C,
     V,
-    B
+    B,
 }
 
 impl Key {
@@ -65,18 +65,19 @@ impl Button {
     pub const fn index(self) -> usize {
         const OFFSET: usize = Axis::COUNT + DualAxis::COUNT;
 
-        OFFSET + match self {
-            Self::Key(key) => key.index(),
-            Self::MouseLeft => Key::COUNT,
-            Self::MouseRight => Key::COUNT + 1,
-        }
+        OFFSET
+            + match self {
+                Self::Key(key) => key.index(),
+                Self::MouseLeft => Key::COUNT,
+                Self::MouseRight => Key::COUNT + 1,
+            }
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Switch {
     Left,
-    Right
+    Right,
 }
 
 impl Switch {
@@ -97,10 +98,7 @@ pub enum Input {
 }
 
 impl Input {
-    pub const COUNT: usize = Axis::COUNT
-                            + DualAxis::COUNT
-                            + Button::COUNT
-                            + Switch::COUNT;
+    pub const COUNT: usize = Axis::COUNT + DualAxis::COUNT + Button::COUNT + Switch::COUNT;
 
     pub const fn index(self) -> usize {
         match self {

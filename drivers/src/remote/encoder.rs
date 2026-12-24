@@ -1,7 +1,4 @@
-use super::protocol::{
-    PROTOCOL_FIELDS_COUNT,
-    DR16_PROTOCOL,
-};
+use super::protocol::{DR16_PROTOCOL, PROTOCOL_FIELDS_COUNT};
 
 use crate::encoder::Encoder;
 

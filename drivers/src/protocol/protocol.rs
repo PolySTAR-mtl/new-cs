@@ -1,10 +1,6 @@
 use crate::units::Bytes;
 
-use super::{
-    Encoding,
-    Field,
-    ProtocolError
-};
+use super::{Encoding, Field, ProtocolError};
 
 pub struct Protocol<const N: usize> {
     fields: &'static [Field; N],
@@ -12,11 +8,11 @@ pub struct Protocol<const N: usize> {
 }
 
 impl<const N: usize> Protocol<N> {
-    pub const fn new(fields: &'static [Field; N], frame_size: Bytes) -> Result<Self, ProtocolError> {
-        let protocol = Self {
-            fields,
-            frame_size
-        };
+    pub const fn new(
+        fields: &'static [Field; N],
+        frame_size: Bytes,
+    ) -> Result<Self, ProtocolError> {
+        let protocol = Self { fields, frame_size };
 
         match protocol.validate() {
             Ok(()) => Ok(protocol),
@@ -37,9 +33,7 @@ impl<const N: usize> Protocol<N> {
         let frame_bits = match frame_size.checked_mul(8) {
             Some(bits) if frame_size > 0 => bits,
             _ => {
-                return Err(ProtocolError::InvalidFrameSize {
-                    size: frame_size,
-                });
+                return Err(ProtocolError::InvalidFrameSize { size: frame_size });
             }
         };
 
@@ -53,29 +47,18 @@ impl<const N: usize> Protocol<N> {
             let encoding = field.get_encoding();
 
             if size == 0 || size > 64 {
-                return Err(ProtocolError::InvalidFieldSize {
-                    name,
-                    size,
-                });
+                return Err(ProtocolError::InvalidFieldSize { name, size });
             }
 
             let end = match offset.checked_add(size) {
                 Some(end) => end,
                 None => {
-                    return Err(ProtocolError::FieldOutOfBounds {
-                        name,
-                        offset,
-                        size,
-                    });
+                    return Err(ProtocolError::FieldOutOfBounds { name, offset, size });
                 }
             };
 
             if end > frame_bits {
-                return Err(ProtocolError::FieldOutOfBounds {
-                    name,
-                    offset,
-                    size,
-                });
+                return Err(ProtocolError::FieldOutOfBounds { name, offset, size });
             }
 
             if let Encoding::Centered(center) = encoding {
@@ -86,9 +69,7 @@ impl<const N: usize> Protocol<N> {
                 };
 
                 if center < 0 || center as u64 > max {
-                    return Err(ProtocolError::InvalidFieldRange {
-                        name,
-                    });
+                    return Err(ProtocolError::InvalidFieldRange { name });
                 }
             }
 

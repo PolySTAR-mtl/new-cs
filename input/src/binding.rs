@@ -1,8 +1,4 @@
-use super::{
-    trigger::Trigger,
-    trigger_data_output::TriggerDataOutput,
-    action::Action,
-};
+use super::{action::Action, trigger::Trigger, trigger_data_output::TriggerDataOutput};
 
 pub struct Binding {
     pub trigger: Trigger,

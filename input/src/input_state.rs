@@ -1,7 +1,4 @@
-use time::{
-    Duration,
-    Instant
-};
+use time::{Duration, Instant};
 
 use super::input_value::InputValue;
 

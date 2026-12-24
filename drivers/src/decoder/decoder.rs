@@ -1,32 +1,18 @@
-use crate::protocol::{
-    Encoding, Endianness, Protocol,
-};
+use crate::protocol::{Encoding, Endianness, Protocol};
 
-use super::{
-    DecodeError,
-    DecodedField,
-    Value,
-};
+use super::{DecodeError, DecodedField, Value};
 
 pub struct Decoder<const N: usize> {
-    protocol: &'static Protocol<N>
+    protocol: &'static Protocol<N>,
 }
 
 impl<const N: usize> Decoder<N> {
-    pub fn new(
-        protocol: &'static Protocol<N>
-    ) -> Self {
-        Self {
-            protocol
-        }
+    pub const fn new(protocol: &'static Protocol<N>) -> Self {
+        Self { protocol }
     }
 
     /// Decode a complete frame into a fixed-size array.
-    pub fn decode(
-        &self,
-        frame: &[u8],
-    ) -> Result<[DecodedField; N], DecodeError> {
-
+    pub fn decode(&self, frame: &[u8]) -> Result<[DecodedField; N], DecodeError> {
         let frame_size_in_bytes = self.protocol.get_frame_size().value();
         if frame.len() != frame_size_in_bytes {
             return Err(DecodeError::InvalidFrameLength {
@@ -43,43 +29,27 @@ impl<const N: usize> Decoder<N> {
             let encoding = field.get_encoding();
             let endianness = field.get_endianness();
 
-            let raw = Self::extract_bits(
-                frame,
-                offset,
-                size,
-                endianness
-            );
+            let raw = Self::extract_bits(frame, offset, size, endianness);
 
             let value = match encoding {
                 Encoding::Unsigned => Value::Unsigned(raw),
 
-                Encoding::Signed => {
-                    Value::Signed(Self::sign_extend(raw, size))
-                }
+                Encoding::Signed => Value::Signed(Self::sign_extend(raw, size)),
 
-                Encoding::Centered(center) => {
-                    Value::Centered(raw as i64 - center as i64)
-                }
+                Encoding::Centered(center) => Value::Centered(raw as i64 - center as i64),
 
                 Encoding::Boolean => Value::Boolean(raw != 0),
 
                 Encoding::Bitmask => Value::Bitmask(raw),
             };
 
-            DecodedField {
-                name,
-                value,
-            }
+            DecodedField { name, value }
         });
 
         Ok(decoded)
     }
 
-    fn extract_bits_little_endian(
-        frame: &[u8],
-        offset: usize,
-        size: usize,
-    ) -> u64 {
+    fn extract_bits_little_endian(frame: &[u8], offset: usize, size: usize) -> u64 {
         let mut result = 0u64;
 
         for i in 0..size {
@@ -95,17 +65,13 @@ impl<const N: usize> Decoder<N> {
         result
     }
 
-    fn extract_bits_big_endian(
-        frame: &[u8],
-        offset: usize,
-        size: usize,
-    ) -> u64 {
+    fn extract_bits_big_endian(frame: &[u8], offset: usize, size: usize) -> u64 {
         let mut result = 0u64;
 
         for i in 0..size {
             let bit_position = offset + i;
             let byte_index = bit_position / 8;
-            let bit_index =  7 - (bit_position % 8);
+            let bit_index = 7 - (bit_position % 8);
 
             let bit = ((frame[byte_index] >> bit_index) & 1) as u64;
 
@@ -115,18 +81,11 @@ impl<const N: usize> Decoder<N> {
         result
     }
 
-    fn extract_bits(
-        frame: &[u8],
-        offset: usize,
-        size: usize,
-        endianness: Endianness
-    ) -> u64 {
+    fn extract_bits(frame: &[u8], offset: usize, size: usize, endianness: Endianness) -> u64 {
         match endianness {
-            Endianness::Little =>
-                Self::extract_bits_little_endian(frame, offset, size),
-            
-            Endianness::Big => 
-                Self::extract_bits_big_endian(frame, offset, size),
+            Endianness::Little => Self::extract_bits_little_endian(frame, offset, size),
+
+            Endianness::Big => Self::extract_bits_big_endian(frame, offset, size),
         }
     }
 

@@ -1,7 +1,4 @@
-use super::{
-    Encoding,
-    Endianness,
-};
+use super::{Encoding, Endianness};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Field {
@@ -9,17 +6,23 @@ pub struct Field {
     offset: usize,
     size: usize,
     encoding: Encoding,
-    endianness: Endianness
+    endianness: Endianness,
 }
 
 impl Field {
-    pub const fn new(name: &'static str, offset: usize, size: usize, encoding: Encoding, endianness: Endianness) -> Self {
+    pub const fn new(
+        name: &'static str,
+        offset: usize,
+        size: usize,
+        encoding: Encoding,
+        endianness: Endianness,
+    ) -> Self {
         Self {
             name,
             offset,
             size,
             encoding,
-            endianness
+            endianness,
         }
     }
 

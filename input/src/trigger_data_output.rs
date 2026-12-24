@@ -9,5 +9,5 @@ pub enum Direction {
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub enum TriggerDataOutput {
     Default,
-    Direction(Direction)
+    Direction(Direction),
 }

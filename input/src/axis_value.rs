@@ -1,12 +1,8 @@
-use core::ops::{
-    Add,
-    AddAssign,
-    Sub,
-};
+use core::ops::{Add, AddAssign, Sub};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct AxisValue {
-    value: f32
+    value: f32,
 }
 
 impl AxisValue {
@@ -16,9 +12,7 @@ impl AxisValue {
     pub const NEGATIVE: Self = Self::new(-1.0);
 
     pub const fn new(value: f32) -> Self {
-        Self {
-            value
-        }
+        Self { value }
     }
 
     pub const fn clamp(self, min: f32, max: f32) -> Self {

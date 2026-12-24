@@ -3,19 +3,16 @@ use nalgebra::Vector2;
 use time::Instant;
 
 use super::{
+    action::Action,
     action_state::ActionState,
     action_value::ActionValue,
     axis_value::AxisValue,
+    binding::Binding,
+    input::Input,
     input_state::InputState,
     input_value::InputValue,
-    input::Input,
-    action::Action,
-    binding::Binding,
     trigger::Trigger,
-    trigger_data_output::{
-        Direction,
-        TriggerDataOutput,
-    }
+    trigger_data_output::{Direction, TriggerDataOutput},
 };
 
 pub struct InputMap {
@@ -43,15 +40,9 @@ impl InputMap {
     fn update_actions(&mut self, inputs: &[InputState; Input::COUNT], now: Instant) {
         let mut values = [
             // Aim
-            ActionValue::DualAxis(Vector2::new(
-                AxisValue::ZERO,
-                AxisValue::ZERO,
-            )),
+            ActionValue::DualAxis(Vector2::new(AxisValue::ZERO, AxisValue::ZERO)),
             // Move
-            ActionValue::DualAxis(Vector2::new(
-                AxisValue::ZERO,
-                AxisValue::ZERO,
-            )),
+            ActionValue::DualAxis(Vector2::new(AxisValue::ZERO, AxisValue::ZERO)),
             // Shoot
             ActionValue::Boolean(false),
             // Feed
@@ -73,73 +64,66 @@ impl InputMap {
                     ActionValue::Boolean(current),
                     _, // Any Trigger
                     TriggerDataOutput::Default,
-                ) => {
-                    ActionValue::Boolean(current || true )
-                },
+                ) => ActionValue::Boolean(current || true),
 
-                (
-                    ActionValue::Axis(current),
-                    Trigger::Axis(axis),
-                    TriggerDataOutput::Default
-                ) => {
-                    let source = inputs[
-                        Input::Axis(axis).index()
-                    ].value();
+                (ActionValue::Axis(current), Trigger::Axis(axis), TriggerDataOutput::Default) => {
+                    let source = inputs[Input::Axis(axis).index()].value();
 
                     match source {
-                        InputValue::Axis(value) => {
-                            ActionValue::Axis(value + current)
-                        },
+                        InputValue::Axis(value) => ActionValue::Axis(value + current),
                         _ => ActionValue::Axis(current),
                     }
-                },
+                }
 
                 (
                     ActionValue::DualAxis(current),
                     Trigger::DualAxis(dual_axis),
-                    TriggerDataOutput::Default
+                    TriggerDataOutput::Default,
                 ) => {
-                    let source = inputs[
-                        Input::DualAxis(dual_axis).index()
-                    ].value();
+                    let source = inputs[Input::DualAxis(dual_axis).index()].value();
 
                     match source {
-                        InputValue::DualAxis(value) => {
-                            ActionValue::DualAxis(current + value)
-                        },
+                        InputValue::DualAxis(value) => ActionValue::DualAxis(current + value),
                         _ => ActionValue::DualAxis(current),
                     }
-                },
+                }
 
                 (
                     ActionValue::DualAxis(current),
                     Trigger::Pressed(button),
-                    TriggerDataOutput::Direction(direction)
+                    TriggerDataOutput::Direction(direction),
                 ) => {
-                    let is_pressed = inputs[
-                        Input::Button(button).index()
-                    ].is_pressed();
+                    let is_pressed = inputs[Input::Button(button).index()].is_pressed();
 
                     if is_pressed {
-                        ActionValue::DualAxis(current + match direction {
-                            Direction::Up => Vector2::new(AxisValue::ZERO, AxisValue::POSITIVE),
-                            Direction::Right => Vector2::new(AxisValue::POSITIVE, AxisValue::ZERO),
-                            Direction::Left => Vector2::new(AxisValue::NEGATIVE, AxisValue::ZERO),
-                            Direction::Down => Vector2::new(AxisValue::ZERO, AxisValue::NEGATIVE),
-                        })
+                        ActionValue::DualAxis(
+                            current
+                                + match direction {
+                                    Direction::Up => {
+                                        Vector2::new(AxisValue::ZERO, AxisValue::POSITIVE)
+                                    }
+                                    Direction::Right => {
+                                        Vector2::new(AxisValue::POSITIVE, AxisValue::ZERO)
+                                    }
+                                    Direction::Left => {
+                                        Vector2::new(AxisValue::NEGATIVE, AxisValue::ZERO)
+                                    }
+                                    Direction::Down => {
+                                        Vector2::new(AxisValue::ZERO, AxisValue::NEGATIVE)
+                                    }
+                                },
+                        )
                     } else {
                         ActionValue::DualAxis(current)
                     }
-                },
+                }
 
                 // Mismatched value types
                 (
                     current,
                     _, // Any Trigger
                     _,
-                ) => {
-                    current
-                },
+                ) => current,
             };
         }
 

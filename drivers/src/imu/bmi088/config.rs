@@ -1,13 +1,6 @@
 use super::{
-    accelerometer::{
-        AccelerometerOutputDataRate,
-        AccelerometerRange,
-        AccelerometerBandwidth,
-    },
-    gyroscope::{
-        GyroscopeOutputDataRate,
-        GyroscopeRange,
-    },
+    accelerometer::{AccelerometerBandwidth, AccelerometerOutputDataRate, AccelerometerRange},
+    gyroscope::{GyroscopeOutputDataRate, GyroscopeRange},
 };
 
 pub struct Config {

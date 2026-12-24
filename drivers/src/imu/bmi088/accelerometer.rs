@@ -5,9 +5,9 @@ pub enum AccelerometerRange {
     /// ±6 g
     G6,
     /// ±12 g
-    G12, 
+    G12,
     /// ±24 g
-    G24, 
+    G24,
 }
 
 impl AccelerometerRange {
@@ -92,7 +92,7 @@ impl AccelerometerPowerControl {
 pub enum AccelerometerBandwidth {
     OSR4,
     OSR2,
-    Normal
+    Normal,
 }
 
 impl AccelerometerBandwidth {

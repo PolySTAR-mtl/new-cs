@@ -1,7 +1,4 @@
-use time::{
-    Duration,
-    Instant,
-};
+use time::{Duration, Instant};
 
 use super::action_value::ActionValue;
 

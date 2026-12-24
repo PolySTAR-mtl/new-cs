@@ -12,8 +12,6 @@ pub enum GyroscopeRange {
     Dps125,
 }
 
-
-
 impl GyroscopeRange {
     pub fn register_value(self) -> u8 {
         match self {
@@ -58,7 +56,6 @@ impl GyroscopeOutputDataRate {
         }
     }
 }
-
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GyroscopePowerMode {

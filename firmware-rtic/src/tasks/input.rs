@@ -1,21 +1,13 @@
+use polystar_control::controllers::RemoteEvent;
 use rtic::Mutex;
 use rtic_monotonics::Monotonic;
 use rtic_monotonics::fugit::ExtU32;
-use polystar_control::controllers::RemoteEvent;
 
-use input::{
-    input_state::InputState,
-    input::Input,
-    input_value::InputValue,
-};
+use input::{input::Input, input_state::InputState, input_value::InputValue};
 
 use super::{
-    app::{
-        input_watchdog,
-        handle_remote,
-        receive_uart5,
-    },
     Mono,
+    app::{handle_remote, input_watchdog, receive_uart5},
 };
 
 pub async fn task_uart5_receive(cx: &mut receive_uart5::Context<'_>) -> ! {
@@ -28,11 +20,11 @@ pub async fn task_uart5_receive(cx: &mut receive_uart5::Context<'_>) -> ! {
                 if let Err(_) = cx.local.uart5_sender.try_send(buffer[0]) {
                     defmt::warn!("UART RX channel full");
                 }
-            },
-            
+            }
+
             Err(_) => {
                 defmt::warn!("UART receive error");
-            },
+            }
         }
     }
 }
@@ -57,10 +49,10 @@ pub async fn task_handle_remote(cx: &mut handle_remote::Context<'_>) -> ! {
                             defmt::trace!("Frame processed");
                             inputs = controller.get_inputs().clone();
                             is_frame_ready = true;
-                        },
+                        }
                         RemoteEvent::InvalidFrame => {
                             defmt::warn!("Invalid frame received");
-                        },
+                        }
                         RemoteEvent::Incomplete => {
                             defmt::trace!("Incomplete frame received");
                         }
@@ -74,7 +66,7 @@ pub async fn task_handle_remote(cx: &mut handle_remote::Context<'_>) -> ! {
                 cx.shared.input_map.lock(|input_map| {
                     input_map.update(&inputs, now);
                 });
-            },
+            }
 
             Err(_) => continue,
         }

@@ -4,15 +4,13 @@ use rtic_monotonics::systick::prelude::*;
 use time::clocks::SYSTICK_FREQUENCY_HZ;
 
 mod control;
+mod idle;
 mod init;
 mod input;
-mod idle;
 
 systick_monotonic!(Mono, SYSTICK_FREQUENCY_HZ);
 
-defmt::timestamp!("{=u32}", {
-    Mono::now().ticks()
-});
+defmt::timestamp!("{=u32}", { Mono::now().ticks() });
 
 #[app(
     device = embassy_stm32::pac,
@@ -23,14 +21,11 @@ defmt::timestamp!("{=u32}", {
     ]
 )]
 mod app {
-    use embassy_stm32::{
-        mode::Async,
-        usart::UartRx,
-    };
-    use polystar_control::controllers::RemoteController;
+    use embassy_stm32::{mode::Async, usart::UartRx};
     use input::input_map::InputMap;
+    use polystar_control::controllers::RemoteController;
     use rtic_sync::{channel::*, make_channel};
-    
+
     const UART5_CHANNEL_CAPACITY: usize = 128;
 
     #[shared]
@@ -50,7 +45,7 @@ mod app {
         // Add powermanagement states (battery, power supply, etc.)
         uart5_rx: UartRx<'static, Async>, // Remote uart rx buffer,
         uart5_sender: Sender<'static, u8, UART5_CHANNEL_CAPACITY>,
-        uart5_receiver: Receiver<'static, u8, UART5_CHANNEL_CAPACITY>
+        uart5_receiver: Receiver<'static, u8, UART5_CHANNEL_CAPACITY>,
     }
 
     #[init]
@@ -63,11 +58,11 @@ mod app {
             Shared {
                 remote_controller: context.remote_controller,
                 input_map: context.input_map,
-            }, 
+            },
             Local {
                 uart5_rx: context.hardware.uart5_rx,
                 uart5_receiver,
-                uart5_sender
+                uart5_sender,
             },
         )
     }
@@ -84,9 +79,7 @@ mod app {
             uart5_sender,
         ]
     )]
-    async fn receive_uart5(
-        mut cx: receive_uart5::Context
-    ) {
+    async fn receive_uart5(mut cx: receive_uart5::Context) {
         super::input::task_uart5_receive(&mut cx).await;
     }
 

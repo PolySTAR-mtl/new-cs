@@ -1,41 +1,21 @@
 use embassy_stm32::{
-    bind_interrupts,
-    dma,
-    peripherals,
-    usart::{
-        self,
-        UartRx,
-        Config as UartConfig,
-        Parity,
-    },
+    Config as EmbassyConfig, bind_interrupts, dma,
     mode::Async,
-    rcc::{
-        Hse,
-        HseMode,
-        Pll,
-        PllSource,
-        PllPreDiv,
-        PllMul,
-        PllDiv,
-        Sysclk,
-    },
-    Config as EmbassyConfig,
+    peripherals,
+    rcc::{Hse, HseMode, Pll, PllDiv, PllMul, PllPreDiv, PllSource, Sysclk},
     time::Hertz,
+    usart::{self, Config as UartConfig, Parity, UartRx},
 };
 
+use input::input_map::InputMap;
 use polystar_control::controllers::RemoteController;
 use polystar_drivers::remote::Remote;
-use input::input_map::InputMap;
 
 use crate::{
-    config::action_bindings::BINDINGS,
-    tasks::app::input_watchdog,
-    tasks::app::handle_remote,
+    config::action_bindings::BINDINGS, tasks::app::handle_remote, tasks::app::input_watchdog,
 };
 
-use super::app::{
-    init,
-};
+use super::app::init;
 
 // Embassy owns the UART and DMA interrupt handlers.
 // RTIC must not also bind these interrupt vectors.
@@ -56,10 +36,10 @@ pub struct Context {
 }
 
 const HSE_HZ: u32 = 25_000_000;
-const PLL_M: u32 = 25;    // PLL input = 1 MHz
-const PLL_N: u32 = 256;   // VCO = 256 MHz
-const PLL_P: u32 = 4;     // SYSCLK = 64 MHz (must be even)
-pub const SYSTEM_CLOCK_HZ: u32 = HSE_HZ / PLL_M * PLL_N / PLL_P;
+const PLL_M: u32 = 25; // PLL input = 1 MHz
+const PLL_N: u32 = 256; // VCO = 256 MHz
+const PLL_P: u32 = 4; // SYSCLK = 64 MHz (must be even)
+const SYSTEM_CLOCK_HZ: u32 = HSE_HZ / PLL_M * PLL_N / PLL_P;
 
 fn configure_clocks() -> EmbassyConfig {
     let mut config = EmbassyConfig::default();
@@ -90,14 +70,8 @@ fn configure_uart5(device: embassy_stm32::Peripherals) -> UartRx<'static, Async>
     uart_config.baudrate = 100_000;
     uart_config.parity = Parity::ParityEven;
 
-    let uart5_rx = UartRx::new(
-        device.UART5,
-        device.PD2,
-        device.DMA1_CH0,
-        Irqs,
-        uart_config,
-    )
-    .expect("Failed to initialize UART5");
+    let uart5_rx = UartRx::new(device.UART5, device.PD2, device.DMA1_CH0, Irqs, uart_config)
+        .expect("Failed to initialize UART5");
 
     defmt::println!("UART5 configured");
 
@@ -113,12 +87,11 @@ fn configure_hardware(device: embassy_stm32::Peripherals) -> Hardware {
 
     Hardware {
         system_clock_hz: SYSTEM_CLOCK_HZ,
-        uart5_rx
+        uart5_rx,
     }
 }
 
-pub fn task_init(cx: init::Context) -> Context{
-
+pub fn task_init(cx: init::Context) -> Context {
     // Configure HSE and PLL before initializing peripherals.
     let clock_config = configure_clocks();
 
@@ -128,17 +101,11 @@ pub fn task_init(cx: init::Context) -> Context{
 
     super::Mono::start(cx.core.SYST, hardware.system_clock_hz);
 
-    input_watchdog::spawn()
-        .expect("Failed to spawn watchdog");
+    input_watchdog::spawn().expect("Failed to spawn watchdog");
 
+    handle_remote::spawn().expect("Failed to spawn handle remote.");
 
-    handle_remote::spawn()
-        .expect("Failed to spawn handle remote.");
-
-
-    let remote_controller = RemoteController::new(
-        Remote::new(),
-    );
+    let remote_controller = RemoteController::new(Remote::new());
 
     Context {
         hardware,
