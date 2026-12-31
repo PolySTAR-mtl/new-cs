@@ -77,7 +77,7 @@ mod app {
         local = [
             uart5_rx,
             uart5_sender,
-        ]
+        ],
     )]
     async fn receive_uart5(mut cx: receive_uart5::Context) {
         super::input::task_uart5_receive(&mut cx).await;

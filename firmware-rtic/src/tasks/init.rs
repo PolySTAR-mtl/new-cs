@@ -12,7 +12,7 @@ use polystar_control::controllers::RemoteController;
 use polystar_drivers::remote::Remote;
 
 use crate::{
-    config::action_bindings::BINDINGS, tasks::app::handle_remote, tasks::app::input_watchdog,
+    config::action_bindings::BINDINGS, tasks::app::{handle_remote, input_watchdog, receive_uart5},
 };
 
 use super::app::init;
@@ -104,6 +104,8 @@ pub fn task_init(cx: init::Context) -> Context {
     input_watchdog::spawn().expect("Failed to spawn watchdog");
 
     handle_remote::spawn().expect("Failed to spawn handle remote.");
+    
+    receive_uart5::spawn().expect("Failed to spawn receive_uart5.");
 
     let remote_controller = RemoteController::new(Remote::new());
 
