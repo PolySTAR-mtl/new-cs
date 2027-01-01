@@ -1,6 +1,5 @@
 use crate::{
-    protocol::{Encoding, Endianness, Field, Protocol},
-    units::Bytes,
+    decoder::{DecodedField, Value}, protocol::{Encoding, Endianness, Field, Protocol, validate_fields}, units::Bytes,
 };
 
 pub enum ProtocolFieldIndex {
@@ -21,7 +20,7 @@ pub enum ProtocolFieldIndex {
 
 const CENTER: i16 = 1024;
 
-pub const PROTOCOL_FIELDS_COUNT: usize = 13;
+const PROTOCOL_FIELDS_COUNT: usize = 13;
 const PROTOCOL_FIELDS: [Field; PROTOCOL_FIELDS_COUNT] = [
     Field::new(
         "right_joystick_x",
@@ -88,8 +87,23 @@ const PROTOCOL_FIELDS: [Field; PROTOCOL_FIELDS_COUNT] = [
 
 const FRAME_SIZE: Bytes = Bytes::new(18);
 
-pub const DR16_PROTOCOL: Protocol<PROTOCOL_FIELDS_COUNT> =
-    match Protocol::new(&PROTOCOL_FIELDS, FRAME_SIZE) {
-        Ok(protocol) => protocol,
-        Err(_) => panic!("Invalid DR16 protocol."),
-    };
+pub struct DR16Protocol;
+
+const BLANK_FIELD: DecodedField = DecodedField {
+    name: "",
+    value: Value::Unsigned(0),
+};
+
+impl Protocol for DR16Protocol {
+    type Frame = [u8; FRAME_SIZE.value()];
+    type Fields = [DecodedField; PROTOCOL_FIELDS.len()];
+    const FIELDS: &'static [Field] = &PROTOCOL_FIELDS;
+    const FRAME_SIZE: Bytes = FRAME_SIZE;
+    const ZERO: Self::Frame = [0u8; FRAME_SIZE.value()];
+    const BLANK_FIELDS: Self::Fields = [BLANK_FIELD; PROTOCOL_FIELDS.len()];
+}
+
+const _: () = match validate_fields(DR16Protocol::FIELDS, DR16Protocol::FRAME_SIZE) {
+    Ok(()) => (),
+    Err(_) => panic!("Invalid DR16Protocol definition"),
+};

@@ -9,9 +9,9 @@ use nalgebra::Vector2;
 
 use time::{Duration, Instant};
 
-use crate::{decoder::Value, remote::protocol::ProtocolFieldIndex};
+use crate::{decoder::{Decoder, Value}, remote::protocol::ProtocolFieldIndex};
 
-use super::{RemoteReadError, decoder::DR16_DECODER, mouse::Mouse};
+use super::{RemoteReadError, mouse::Mouse, protocol::DR16Protocol};
 
 const REMOTE_BUFFER_SIZE: usize = 18;
 const ANALOG_MAX_VALUE: u16 = 660;
@@ -235,8 +235,7 @@ impl Remote {
 
     fn parse_read_buffer(&mut self) -> Result<(), RemoteReadError> {
         // Decode the 18-byte DBUS frame.
-        let decoded = DR16_DECODER
-            .decode(&self.buffer)
+        let decoded = Decoder::<DR16Protocol>::decode(&self.buffer)
             .map_err(|_| RemoteReadError::InvalidData)?;
 
         // Extract joystick and wheel values.

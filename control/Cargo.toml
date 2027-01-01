@@ -11,6 +11,8 @@ doctest = false
 bench = false
 
 [dependencies]
+embedded-hal-async = "1.0.0"
+
 input = {
     path = "../input"
 }
