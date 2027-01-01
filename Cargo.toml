@@ -1,6 +1,6 @@
 [workspace]
 members = [
-    "algorithms"
+    "algorithms",
     "control",
     "drivers",
     "firmware-rtic",

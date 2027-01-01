@@ -9,10 +9,14 @@ use uom::si::{
 
 use embedded_hal_async::{delay::DelayNs, i2c::I2c};
 
-use crate::imu::bmi088::{
-    accelerometer::{AccelerometerBandwidth, AccelerometerPowerControl},
-    gyroscope::GyroscopePowerMode,
-    registers::GYRO_CHIP_ID,
+use crate::imu::{
+    bmi088::{
+        accelerometer::{AccelerometerBandwidth, AccelerometerPowerControl},
+        gyroscope::GyroscopePowerMode,
+        registers::GYRO_CHIP_ID,
+    },
+    ImuMeasurements,
+    Imu,
 };
 
 use super::{
@@ -25,13 +29,6 @@ use super::{
         GYRO_RATE_X_LSB, GYRO_SOFTRESET,
     },
 };
-
-#[derive(Clone, Copy, Debug)]
-pub struct Bmi088Measurements {
-    pub acceleration: Vector3<Acceleration>,
-    pub angular_velocity: Vector3<AngularVelocity>,
-    pub temperature: ThermodynamicTemperature,
-}
 
 pub struct Bmi088Imu<I2C> {
     i2c: I2C,
@@ -204,8 +201,8 @@ where
 
     pub async fn read_measurements(
         &mut self,
-    ) -> Result<Bmi088Measurements, Bmi088ImuError<I2C::Error>> {
-        Ok(Bmi088Measurements {
+    ) -> Result<ImuMeasurements, Bmi088ImuError<I2C::Error>> {
+        Ok(ImuMeasurements {
             acceleration: self.read_acceleration().await?,
             angular_velocity: self.read_angular_velocity().await?,
             temperature: self.read_temperature().await?,
@@ -268,5 +265,30 @@ where
             .map_err(|e| Bmi088ImuError::I2c(e))?;
 
         Ok(())
+    }
+}
+
+impl<I2C> Imu for Bmi088Imu<I2C>
+where
+    I2C: I2c,
+{
+    type Error = Bmi088ImuError<I2C::Error>;
+
+    async fn init<D: DelayNs>(
+        &mut self,
+        delay: &mut D,
+    ) -> Result<(), Self::Error> {
+        self.init(delay).await
+    }
+
+    async fn reset<D: DelayNs>(
+        &mut self,
+        delay: &mut D,
+    ) -> Result<(), Self::Error> {
+        self.soft_reset(delay).await
+    }
+
+    async fn read_measurements(&mut self) -> Result<ImuMeasurements, Self::Error> {
+        self.read_measurements().await
     }
 }
