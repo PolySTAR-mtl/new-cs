@@ -1,19 +1,17 @@
-use crate::protocol::{Encoding, Endianness, Protocol};
+use crate::{protocol::{Encoding, Endianness, Protocol}};
 
 use super::{DecodeError, DecodedField, Value};
 
-pub struct Decoder<const N: usize> {
-    protocol: &'static Protocol<N>,
+use core::marker::PhantomData;
+
+pub struct Decoder<P: Protocol>{
+    _marker: PhantomData<P>,
 }
 
-impl<const N: usize> Decoder<N> {
-    pub const fn new(protocol: &'static Protocol<N>) -> Self {
-        Self { protocol }
-    }
-
+impl<P: Protocol> Decoder<P> {
     /// Decode a complete frame into a fixed-size array.
-    pub fn decode(&self, frame: &[u8]) -> Result<[DecodedField; N], DecodeError> {
-        let frame_size_in_bytes = self.protocol.get_frame_size().value();
+    pub fn decode(frame: &[u8]) -> Result<P::Fields, DecodeError> {
+        let frame_size_in_bytes = P::FRAME_SIZE.value();
         if frame.len() != frame_size_in_bytes {
             return Err(DecodeError::InvalidFrameLength {
                 expected: frame_size_in_bytes,
@@ -21,8 +19,9 @@ impl<const N: usize> Decoder<N> {
             });
         }
 
-        let decoded = core::array::from_fn(|i| {
-            let field = &self.protocol.get_fields()[i];
+        let mut decoded_fields= P::BLANK_FIELDS;
+
+        for (decoded_field, field) in decoded_fields.as_mut().iter_mut().zip(P::FIELDS) {
             let name = field.get_name();
             let offset = field.get_offset_in_bits();
             let size = field.get_size_in_bits();
@@ -43,10 +42,10 @@ impl<const N: usize> Decoder<N> {
                 Encoding::Bitmask => Value::Bitmask(raw),
             };
 
-            DecodedField { name, value }
-        });
+            *decoded_field = DecodedField { name, value };
+        }
 
-        Ok(decoded)
+        Ok(decoded_fields)
     }
 
     fn extract_bits_little_endian(frame: &[u8], offset: usize, size: usize) -> u64 {

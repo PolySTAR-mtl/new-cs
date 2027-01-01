@@ -11,7 +11,7 @@ use time::{Duration, Instant};
 
 use crate::{decoder::{Decoder, Value}, remote::protocol::ProtocolFieldIndex};
 
-use super::{RemoteReadError, mouse::Mouse, protocol::{DR16_PROTOCOL, PROTOCOL_FIELDS_COUNT}};
+use super::{RemoteReadError, mouse::Mouse, protocol::DR16Protocol};
 
 const REMOTE_BUFFER_SIZE: usize = 18;
 const ANALOG_MAX_VALUE: u16 = 660;
@@ -33,7 +33,6 @@ pub struct Remote {
     buffer: [BufferData; REMOTE_BUFFER_SIZE],
     last_read_time: Instant,
     inputs: [InputState; Input::COUNT],
-    decoder: Decoder<PROTOCOL_FIELDS_COUNT>,
 }
 
 impl Remote {
@@ -57,7 +56,6 @@ impl Remote {
             is_connected: false,
             last_read_time: Instant::from_ticks(0),
             inputs: [InputState::new(InputValue::Boolean(false)); Input::COUNT],
-            decoder: Decoder::new(&DR16_PROTOCOL)
         }
     }
 
@@ -237,8 +235,7 @@ impl Remote {
 
     fn parse_read_buffer(&mut self) -> Result<(), RemoteReadError> {
         // Decode the 18-byte DBUS frame.
-        let decoded = self.decoder
-            .decode(&self.buffer)
+        let decoded = Decoder::<DR16Protocol>::decode(&self.buffer)
             .map_err(|_| RemoteReadError::InvalidData)?;
 
         // Extract joystick and wheel values.

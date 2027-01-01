@@ -1,46 +1,27 @@
-use crate::units::Bytes;
+use crate::{decoder::DecodedField, units::Bytes};
 
 use super::{Encoding, Field, ProtocolError};
 
-pub struct Protocol<const N: usize> {
-    fields: &'static [Field; N],
-    frame_size: Bytes,
-}
+// pub struct Protocol<const N: usize, const FRAME_SIZE: usize> {
+//     fields: &'static [Field; N],
+// }
 
-impl<const N: usize> Protocol<N> {
-    pub const fn new(
-        fields: &'static [Field; N],
-        frame_size: Bytes,
-    ) -> Result<Self, ProtocolError> {
-        let protocol = Self { fields, frame_size };
-
-        match protocol.validate() {
-            Ok(()) => Ok(protocol),
-            Err(error) => Err(error),
-        }
-    }
-
-    pub const fn get_fields(&self) -> &'static [Field] {
-        self.fields
-    }
-
-    pub const fn get_frame_size(&self) -> Bytes {
-        self.frame_size
-    }
-
-    const fn validate(&self) -> Result<(), ProtocolError> {
-        let frame_size = self.frame_size.value();
-        let frame_bits = match frame_size.checked_mul(8) {
-            Some(bits) if frame_size > 0 => bits,
+pub const fn validate_fields(
+    fields: &[Field],
+    frame_size: Bytes
+) -> Result<(), ProtocolError> {
+    
+        let frame_bits = match frame_size.value().checked_mul(8) {
+            Some(bits) if frame_size.value() > 0 => bits,
             _ => {
-                return Err(ProtocolError::InvalidFrameSize { size: frame_size });
+                return Err(ProtocolError::InvalidFrameSize { size: frame_size.value() });
             }
         };
 
         let mut i = 0;
 
-        while i < N {
-            let field = &self.fields[i];
+        while i < fields.len() {
+            let field = &fields[i];
             let name = field.get_name();
             let offset = field.get_offset_in_bits();
             let size = field.get_size_in_bits();
@@ -78,16 +59,16 @@ impl<const N: usize> Protocol<N> {
 
         i = 0;
 
-        while i < N {
-            let first = &self.fields[i];
+        while i < fields.len() {
+            let first = &fields[i];
 
             let first_start: usize = first.get_offset_in_bits();
             let first_end = first_start + first.get_size_in_bits();
 
             let mut j = i + 1;
 
-            while j < N {
-                let second = &self.fields[j];
+            while j < fields.len() {
+                let second = &fields[j];
                 let second_start = second.get_offset_in_bits();
                 let second_end = second_start + second.get_size_in_bits();
 
@@ -106,4 +87,12 @@ impl<const N: usize> Protocol<N> {
 
         Ok(())
     }
+
+pub trait Protocol {
+    type Frame: AsMut<[u8]>;
+    type Fields: AsMut<[DecodedField]> + AsRef<[DecodedField]>;
+    const FIELDS: &'static [Field];
+    const FRAME_SIZE: Bytes;
+    const ZERO: Self::Frame;
+    const BLANK_FIELDS: Self::Fields;
 }

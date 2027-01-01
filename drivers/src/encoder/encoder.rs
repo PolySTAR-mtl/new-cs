@@ -1,78 +1,78 @@
+use core::marker::PhantomData;
+
 use crate::decoder::{DecodedField, Value};
 use crate::protocol::{Encoding, Endianness, Field, Protocol};
 
-pub struct Encoder<const N: usize> {
-    protocol: &'static Protocol<N>,
+pub struct Encoder<P: Protocol> {
+    _marker: PhantomData<P>,
 }
 
-impl<const N: usize> Encoder<N> {
-    pub const fn new(protocol: &'static Protocol<N>) -> Self {
-        Self { protocol }
-    }
+impl<P: Protocol> Encoder<P> {
+    pub fn encode(fields: &P::Fields) -> P::Frame {
+        let mut frame = P::ZERO;
+        let out = frame.as_mut();
+        let values = fields.as_ref();
 
-    pub fn encode(&self, fields: &[DecodedField; N]) -> [u8; N] {
-        let mut result = [0u8; N];
-
-        for (i, field) in fields.iter().enumerate() {
-            let field_info = &self.protocol.get_fields()[i];
+        for (i, field) in values.iter().enumerate() {
+            let field_info = &P::FIELDS[i];
             let offset_bytes = field_info.get_offset_in_bits() / 8;
             let size_bytes = (field_info.get_size_in_bits() + 7) / 8;
 
             match field.value {
                 Value::Unsigned(u64_value) => {
-                    self.encode_unsigned(
+                    Self::encode_unsigned(
                         field_info,
                         u64_value,
                         offset_bytes,
                         size_bytes,
-                        &mut result,
+                        out,
                     );
                 }
                 Value::Signed(signed_value) => {
-                    self.encode_signed(
+                    Self::encode_signed(
                         field_info,
                         signed_value,
                         offset_bytes,
                         size_bytes,
-                        &mut result,
+                        out,
                     );
                 }
                 Value::Centered(centered_value) => {
-                    self.encode_centered(
+                    Self::encode_centered(
                         field_info,
                         centered_value,
                         offset_bytes,
                         size_bytes,
-                        &mut result,
+                        out,
                     );
                 }
                 Value::Boolean(bool_value) => {
-                    self.encode_boolean(field_info, bool_value, &mut result);
+                    Self::encode_boolean(field_info, bool_value, out);
                 }
                 Value::Bitmask(bitmask_value) => {
-                    self.encode_bitmask(fields, bitmask_value, &mut result);
+                    Self::encode_bitmask(values, bitmask_value, out);
                 }
             }
         }
 
-        result
+        frame
     }
 
     fn encode_unsigned(
-        &self,
         field_info: &Field,
         u64_value: u64,
         offset_bytes: usize,
         size_bytes: usize,
-        output: &mut [u8; N],
+        output: &mut [u8],
     ) {
         let size_bits = field_info.get_size_in_bits();
+        let n = output.len();
 
         match field_info.get_endianness() {
             Endianness::Little => {
-                for byte_idx in 0..size_bytes.min((N + 7) / 8) {
+                for byte_idx in 0..size_bytes.min((n + 7) / 8) {
                     let abs_byte_idx = offset_bytes + byte_idx;
-                    if abs_byte_idx >= N {
+                    if abs_byte_idx >= n {
                         break;
                     }
 
@@ -82,9 +82,9 @@ impl<const N: usize> Encoder<N> {
                 }
             }
             Endianness::Big => {
-                for byte_idx in 0..size_bytes.min((N + 7) / 8) {
+                for byte_idx in 0..size_bytes.min((n + 7) / 8) {
                     let abs_byte_idx = offset_bytes + byte_idx;
-                    if abs_byte_idx >= N {
+                    if abs_byte_idx >= n {
                         break;
                     }
 
@@ -96,14 +96,14 @@ impl<const N: usize> Encoder<N> {
     }
 
     fn encode_signed(
-        &self,
         field_info: &Field,
         signed_value: i64,
         offset_bytes: usize,
         size_bytes: usize,
-        output: &mut [u8; N],
+        output: &mut [u8],
     ) {
         let size_bits = field_info.get_size_in_bits();
+        let n = output.len();
 
         // Convert to unsigned by masking with sign extension if negative
         let mask: u64 = (1u64 << size_bits.saturating_sub(1)) - 1;
@@ -113,9 +113,9 @@ impl<const N: usize> Encoder<N> {
             (signed_value as u64) & mask
         };
 
-        for byte_idx in 0..size_bytes.min((N + 7) / 8) {
+        for byte_idx in 0..size_bytes.min((n + 7) / 8) {
             let abs_byte_idx = offset_bytes + byte_idx;
-            if abs_byte_idx >= N {
+            if abs_byte_idx >= n {
                 break;
             }
 
@@ -125,27 +125,27 @@ impl<const N: usize> Encoder<N> {
     }
 
     fn encode_centered(
-        &self,
         field_info: &Field,
         centered_value: i64,
         offset_bytes: usize,
         size_bytes: usize,
-        output: &mut [u8; N],
+        output: &mut [u8],
     ) {
         let encoding = field_info.get_encoding();
         if let Encoding::Centered(center) = encoding {
             let offset_value = centered_value - center as i64;
 
             // Use the signed encoder for the offset value
-            self.encode_signed(field_info, offset_value, offset_bytes, size_bytes, output);
+            Self::encode_signed(field_info, offset_value, offset_bytes, size_bytes, output);
         }
     }
 
-    fn encode_boolean(&self, field_info: &Field, bool_value: bool, output: &mut [u8; N]) {
+    fn encode_boolean(field_info: &Field, bool_value: bool, output: &mut [u8]) {
         let byte_pos = field_info.get_offset_in_bits() / 8;
         let bit_width = field_info.get_size_in_bits();
+        let n = output.len();
 
-        if byte_pos < N && bit_width > 0 {
+        if byte_pos < n && bit_width > 0 {
             // Set only the relevant bits in this byte
             let bit_offset = field_info.get_offset_in_bits() % 8;
             output[byte_pos] |=
@@ -153,10 +153,10 @@ impl<const N: usize> Encoder<N> {
         }
     }
 
-    fn encode_bitmask(&self, fields: &[DecodedField; N], bitmask_value: u64, output: &mut [u8; N]) {
+    fn encode_bitmask(fields: &[DecodedField], bitmask_value: u64, output: &mut [u8]) {
         // Set only bits that are actually set in bitmask_value, no clearing
         for (i, field) in fields.iter().enumerate() {
-            let field_info = &self.protocol.get_fields()[i];
+            let field_info = &P::FIELDS[i];
 
             if field.name == "" {
                 continue;
