@@ -1,6 +1,9 @@
 use crate::decoder::{
-    DecodedField,
     DecodeError
+};
+
+use crate::protocol::{
+    Protocol
 };
 
 use crate::units::{
@@ -41,18 +44,12 @@ impl EncodedCommand {
     }
 }
 
-/* A driver trait that should be able to decode an input raw data extracted from
-a communication protocol and encode named value into raw data to send with the said
-communication protocol. For the moment, we use a CAN (or FDCAN) for the communication
-protocol */
-pub trait Motor<
-    const FEEDBACK_FIELDS_COUNT: usize, 
-    const COMMAND_FIELDS_COUNT: usize,
-> 
-{
-    /* A method to decode an incoming raw data */
-    fn decode(&self, frame: &[u8]) -> Result<[DecodedField; FEEDBACK_FIELDS_COUNT], DecodeError>;
 
-    /* A method to encode an array of named values */
-    fn encode(&self, named_value: &[DecodedField; COMMAND_FIELDS_COUNT]) -> EncodedCommand;
+pub trait Motor
+{
+    type Feedback: Protocol; // What the motor *** DRIVER *** receives
+    type Command: Protocol;  // What the motor *** DRIVER *** sends
+
+    fn decode(&self, frame: &[u8]) -> Result<<Self::Feedback as Protocol>::Fields, DecodeError>;
+    fn encode(&self, fields: &<Self::Command as Protocol>::Fields) -> EncodedCommand;
 }

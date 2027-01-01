@@ -1,11 +1,11 @@
 use crate::decoder::{
-    Decoder,
     DecodedField,
-    DecodeError
+    DecodeError,
+    Decoder
 };
 
 use crate::encoder::{
-    Encoder,
+    Encoder
 };
 
 use crate::motors::{
@@ -18,16 +18,14 @@ use crate::units::{
 };
 
 use super::c610_protocols::{
+    C610FeedbackProtocol,
+    C610CommandProtocol,
     FEEDBACK_FIELD_COUNT,
-    COMMAND_FIELD_COUNT,
-    FEEDBACK_PROTOCOL,
-    COMMAND_PROTOCOL,
+    COMMAND_FIELD_COUNT
 };
 
 pub struct C610Motor {
     motor_id: u8,
-    decoder: Decoder<FEEDBACK_FIELD_COUNT>,
-    encoder: Encoder<COMMAND_FIELD_COUNT>,
 }
 
 impl C610Motor {
@@ -36,18 +34,19 @@ impl C610Motor {
 
         Self {
             motor_id: motor_id,
-            decoder: Decoder::new(&FEEDBACK_PROTOCOL),
-            encoder: Encoder::new(&COMMAND_PROTOCOL)
         }
     }
 }
 
-impl Motor<FEEDBACK_FIELD_COUNT, COMMAND_FIELD_COUNT> for C610Motor {
+impl Motor for C610Motor {
+    type Feedback = C610FeedbackProtocol;
+    type Command = C610CommandProtocol;
+
     fn decode(&self, frame: &[u8]) -> Result<[DecodedField; FEEDBACK_FIELD_COUNT], DecodeError> {
-        self.decoder.decode(frame)
+        Decoder::<C610FeedbackProtocol>::decode(frame)
     }
     
-    fn encode(&self, named_value: &[DecodedField; COMMAND_FIELD_COUNT]) -> EncodedCommand {
+    fn encode(&self, fields: &[DecodedField; COMMAND_FIELD_COUNT]) -> EncodedCommand {
         let byte_offset: Bytes = Bytes::new((self.motor_id as usize - 1) % 4);
         let packet_id: i16;
 
@@ -60,7 +59,7 @@ impl Motor<FEEDBACK_FIELD_COUNT, COMMAND_FIELD_COUNT> for C610Motor {
         EncodedCommand::new(
             packet_id, 
             byte_offset, 
-            self.encoder.encode(named_value)
+           &Encoder::<C610CommandProtocol>::encode(fields)
         )
     }
 }

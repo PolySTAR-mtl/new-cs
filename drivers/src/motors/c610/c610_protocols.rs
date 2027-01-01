@@ -1,8 +1,14 @@
+use crate::decoder::{
+    DecodedField,
+    Value
+};
+
 use crate::protocol::{
-    Protocol,
     Field,
     Encoding,
-    Endianness
+    Endianness,
+    Protocol,
+    validate_fields
 };
 
 use crate::units::{
@@ -49,14 +55,39 @@ const COMMAND_FIELDS: [Field; COMMAND_FIELD_COUNT] =[
     )
 ];
 
-pub static FEEDBACK_PROTOCOL: Protocol<FEEDBACK_FIELD_COUNT> =
-    match Protocol::new(&FEEDBACK_FIELDS, FEEDBACK_FRAME_SIZE) {
-        Ok(protocol) => protocol,
-        Err(_) => panic!("Invalid C610 feedback protocol!"),
-    };
+const BLANK_FIELD: DecodedField = DecodedField {
+    name: "",
+    value: Value::Signed(0)
+};
 
-pub static COMMAND_PROTOCOL: Protocol<COMMAND_FIELD_COUNT> =
-    match Protocol::new(&COMMAND_FIELDS, COMMAND_FRAME_SIZE) {
-        Ok(protocol) => protocol,
-        Err(_) => panic!("Invalid C610 command protocol!"),
-    };
+pub struct C610FeedbackProtocol;
+
+impl Protocol for C610FeedbackProtocol {
+    type Frame = [u8; FEEDBACK_FRAME_SIZE.value()];
+    type Fields = [DecodedField; FEEDBACK_FIELD_COUNT];
+    const FIELDS: &'static [Field] = &FEEDBACK_FIELDS;
+    const FRAME_SIZE: Bytes = FEEDBACK_FRAME_SIZE;
+    const ZERO: Self::Frame = [0; FEEDBACK_FRAME_SIZE.value()];
+    const BLANK_FIELDS: Self::Fields = [BLANK_FIELD; FEEDBACK_FIELD_COUNT];
+}
+
+pub struct C610CommandProtocol;
+
+impl Protocol for C610CommandProtocol {
+    type Frame = [u8; COMMAND_FRAME_SIZE.value()];
+    type Fields = [DecodedField; COMMAND_FIELD_COUNT];
+    const FIELDS: &'static [Field] = &COMMAND_FIELDS;
+    const FRAME_SIZE: Bytes = COMMAND_FRAME_SIZE;
+    const ZERO: Self::Frame = [0; COMMAND_FRAME_SIZE.value()];
+    const BLANK_FIELDS: Self::Fields = [BLANK_FIELD; COMMAND_FIELD_COUNT];
+}
+
+const _: () = match validate_fields(C610FeedbackProtocol::FIELDS, C610FeedbackProtocol::FRAME_SIZE) {
+    Ok(()) => (),
+    Err(_) => panic!("Invalid C610FeedbackProtocol definition"),
+};
+
+const _: () = match validate_fields(C610CommandProtocol::FIELDS, C610CommandProtocol::FRAME_SIZE) {
+    Ok(()) => (),
+    Err(_) => panic!("Invalid C610CommandProtocol definition"),
+};
